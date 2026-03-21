@@ -25,6 +25,7 @@ import {
   CartItem,
 } from "@/utils/cartUtils";
 import { toast } from "sonner";
+import { getApiUrl } from "@/lib/api";
 
 const Checkout = () => {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -79,7 +80,7 @@ const Checkout = () => {
       };
 
       // Save to backend
-      const response = await fetch('http://localhost:5000/api/orders', {
+      const response = await fetch(getApiUrl('/api/orders'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

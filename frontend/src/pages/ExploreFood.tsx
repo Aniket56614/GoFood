@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
+import { getApiUrl } from "@/lib/api";
 
 const cuisines = ["All", "Indian", "Chinese", "Italian", "Fast Food", "Desserts", "Beverages"];
 
@@ -31,7 +32,7 @@ const ExploreFood = () => {
   useEffect(() => {
     const fetchFoodItems = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/food');
+        const response = await fetch(getApiUrl('/api/food'));
         if (response.ok) {
           const data = await response.json();
           setFoodItems(data);

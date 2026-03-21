@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Restaurant } from "@/components/RestaurantCard";
 import { FoodItem } from "@/data/foodItems";
+import { getApiUrl } from "@/lib/api";
 
 const RestaurantMenu = () => {
   const { id } = useParams();
@@ -20,14 +21,14 @@ const RestaurantMenu = () => {
     const fetchRestaurantData = async () => {
       try {
         // Fetch restaurant details
-        const restResponse = await fetch(`http://localhost:5000/api/restaurants/${id}`);
+        const restResponse = await fetch(getApiUrl(`/api/restaurants/${id}`));
         if (restResponse.ok) {
           const restData = await restResponse.json();
           setRestaurant(restData);
         }
 
         // Fetch menu items
-        const menuResponse = await fetch(`http://localhost:5000/api/restaurants/${id}/menu`);
+        const menuResponse = await fetch(getApiUrl(`/api/restaurants/${id}/menu`));
         if (menuResponse.ok) {
           const menuData = await menuResponse.json();
           setMenuItems(menuData);

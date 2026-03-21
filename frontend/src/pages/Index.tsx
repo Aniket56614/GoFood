@@ -6,6 +6,7 @@ import HeroCarousel from "@/components/HeroCarousel";
 import LoginModal from "@/components/LoginModal";
 import RestaurantCard, { Restaurant } from "@/components/RestaurantCard";
 import { Button } from "@/components/ui/button";
+import { getApiUrl } from "@/lib/api";
 
 const Index = () => {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -14,7 +15,7 @@ const Index = () => {
   useEffect(() => {
     const fetchRestaurants = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/restaurants');
+        const response = await fetch(getApiUrl('/api/restaurants'));
         if (response.ok) {
           const data = await response.json();
           setRestaurants(data);
