@@ -1,3 +1,5 @@
+import { getUser as getStoredUser, isLoggedIn as hasStoredSession, logout as clearStoredSession } from "@/lib/auth";
+
 // Utility functions for cart management using localStorage
 
 export interface CartItem {
@@ -21,6 +23,9 @@ export interface Order {
   customerName: string;
   orderDate: string;
   estimatedDelivery: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  orderStatus?: string;
 }
 
 // Cart operations - stores cart items in localStorage as JSON array
@@ -147,22 +152,14 @@ const getEstimatedDeliveryTime = (): string => {
   return deliveryTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 };
 
-// User authentication (dummy - just checks if logged in flag exists)
 export const isLoggedIn = (): boolean => {
-  return localStorage.getItem("gofood_user") !== null;
-};
-
-export const login = (name: string, email: string) => {
-  localStorage.setItem("gofood_user", JSON.stringify({ name, email }));
-  window.dispatchEvent(new Event('auth-updated'));
+  return hasStoredSession();
 };
 
 export const logout = () => {
-  localStorage.removeItem("gofood_user");
-  window.dispatchEvent(new Event('auth-updated'));
+  clearStoredSession();
 };
 
 export const getUser = () => {
-  const user = localStorage.getItem("gofood_user");
-  return user ? JSON.parse(user) : null;
+  return getStoredUser();
 };

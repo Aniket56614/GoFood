@@ -26,6 +26,7 @@ import {
 } from "@/utils/cartUtils";
 import { toast } from "sonner";
 import { getApiUrl } from "@/lib/api";
+import { getAuthHeaders, getUser, isLoggedIn, logout } from "@/lib/auth";
 
 const Checkout = () => {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -46,6 +47,17 @@ const Checkout = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!isLoggedIn()) {
+      toast.error("Please log in to continue checkout");
+      navigate("/login", { state: { from: "/checkout" } });
+      return;
+    }
+
+    const currentUser = getUser();
+    if (currentUser?.name) {
+      setName(currentUser.name);
+    }
+
     const items = getCart();
     if (items.length === 0) {
       toast.error("Your cart is empty");
@@ -72,7 +84,9 @@ const Checkout = () => {
           name: item.name,
           price: item.price,
           quantity: item.quantity,
-          restaurantId: item.restaurantId
+          restaurantId: item.restaurantId,
+          imageUrl: item.imageUrl,
+          type: item.type
         })),
         totalAmount: total,
         paymentMethod,
@@ -84,19 +98,28 @@ const Checkout = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getAuthHeaders(),
         },
         body: JSON.stringify(orderData),
       });
 
+      if (response.status === 401) {
+        logout();
+        toast.dismiss(loadingToast);
+        toast.error("Your session expired. Please log in again.");
+        navigate("/login", { state: { from: "/checkout" } });
+        return;
+      }
+
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to place order');
+        throw new Error(errorData.message || errorData.error || 'Failed to place order');
       }
 
       const savedOrder = await response.json();
 
       // Also save to local storage for compatibility with existing success page
-      saveOrder({
+      const orderForHistory = saveOrder({
         items: cartItems,
         subtotal,
         tax,
@@ -104,13 +127,22 @@ const Checkout = () => {
         deliveryAddress: address,
         contactNumber: phone,
         customerName: name,
-        _id: savedOrder._id
+        paymentMethod,
+        paymentStatus: savedOrder.paymentStatus,
+        orderStatus: savedOrder.orderStatus,
       });
 
       clearCart();
       toast.dismiss(loadingToast);
       toast.success("Order placed successfully!");
-      navigate("/order-success", { state: { order: savedOrder } });
+      navigate("/order-success", {
+        state: {
+          order: {
+            ...orderForHistory,
+            id: savedOrder.id || orderForHistory.id,
+          },
+        },
+      });
       
     } catch (error: unknown) {
       console.error(error);
@@ -137,6 +169,7 @@ const Checkout = () => {
     }
 
     if (paymentMethod === 'COD') {
+      setIsProcessing(true);
       processOrder();
     } else {
       setShowPaymentModal(true);

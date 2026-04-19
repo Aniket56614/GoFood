@@ -7,8 +7,70 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { getOrders, isLoggedIn, Order } from "@/utils/cartUtils";
+import { getOrders, Order } from "@/utils/cartUtils";
 import { toast } from "sonner";
+import { getAuthHeaders, isLoggedIn, logout } from "@/lib/auth";
+import { getApiUrl } from "@/lib/api";
+
+interface ApiOrderItem {
+  id?: string;
+  foodId?: string;
+  name: string;
+  price: number;
+  quantity: number;
+  imageUrl?: string;
+  type?: "veg" | "non-veg";
+}
+
+interface ApiOrder {
+  id?: string;
+  _id?: string;
+  items: ApiOrderItem[];
+  totalAmount: number;
+  deliveryAddress: string;
+  contactNumber: string;
+  customerName: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  orderStatus?: string;
+  createdAt: string;
+}
+
+const getEstimatedDeliveryTime = (dateValue: string) => {
+  const deliveryTime = new Date(new Date(dateValue).getTime() + 35 * 60000);
+  return deliveryTime.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const mapApiOrderToOrder = (order: ApiOrder): Order => {
+  const subtotal = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const tax = Math.max(order.totalAmount - subtotal, 0);
+
+  return {
+    id: order.id || order._id || `ORD-${Date.now()}`,
+    items: order.items.map((item, index) => ({
+      id: item.foodId || item.id || `${order.id || order._id}-${index}`,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      imageUrl: item.imageUrl || "/placeholder.svg",
+      type: item.type || "veg",
+    })),
+    subtotal,
+    tax,
+    total: order.totalAmount,
+    deliveryAddress: order.deliveryAddress,
+    contactNumber: order.contactNumber,
+    customerName: order.customerName,
+    orderDate: new Date(order.createdAt).toLocaleString(),
+    estimatedDelivery: getEstimatedDeliveryTime(order.createdAt),
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    orderStatus: order.orderStatus,
+  };
+};
 
 const OrderHistory = () => {
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -16,16 +78,50 @@ const OrderHistory = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if user is logged in, redirect if not
     if (!isLoggedIn()) {
       toast.error("Please login to view your orders");
-      setLoginModalOpen(true);
-      setTimeout(() => navigate("/"), 2000);
+      navigate("/login", { state: { from: "/orders" } });
       return;
     }
 
-    // Load orders from localStorage
-    setOrders(getOrders());
+    let ignore = false;
+
+    const loadOrders = async () => {
+      try {
+        const response = await fetch(getApiUrl("/api/orders/my-orders"), {
+          headers: {
+            ...getAuthHeaders(),
+          },
+        });
+
+        if (response.status === 401) {
+          logout();
+          toast.error("Your session expired. Please log in again.");
+          navigate("/login", { state: { from: "/orders" } });
+          return;
+        }
+
+        const payload = await response.json();
+
+        if (!response.ok) {
+          throw new Error(payload.message || "Unable to load your orders right now.");
+        }
+
+        if (!ignore) {
+          setOrders(Array.isArray(payload) ? payload.map(mapApiOrderToOrder) : []);
+        }
+      } catch (error) {
+        if (!ignore) {
+          setOrders(getOrders());
+        }
+      }
+    };
+
+    loadOrders();
+
+    return () => {
+      ignore = true;
+    };
   }, [navigate]);
 
   return (
@@ -63,7 +159,7 @@ const OrderHistory = () => {
                         Placed on {order.orderDate}
                       </p>
                     </div>
-                    <Badge className="w-fit">Delivered</Badge>
+                    <Badge className="w-fit">{order.orderStatus || "Delivered"}</Badge>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -120,6 +216,12 @@ const OrderHistory = () => {
                           <span>Total</span>
                           <span className="text-primary">₹{order.total.toFixed(2)}</span>
                         </div>
+                        {order.paymentMethod && (
+                          <div className="flex justify-between pt-2 text-muted-foreground">
+                            <span>Payment</span>
+                            <span>{order.paymentMethod}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

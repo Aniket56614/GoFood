@@ -15,6 +15,7 @@ import {
   calculateTotal,
   CartItem,
 } from "@/utils/cartUtils";
+import { isLoggedIn } from "@/lib/auth";
 import { toast } from "sonner";
 
 const Cart = () => {
@@ -47,6 +48,13 @@ const Cart = () => {
       toast.error("Your cart is empty");
       return;
     }
+
+    if (!isLoggedIn()) {
+      toast.error("Please log in before checkout");
+      navigate("/login", { state: { from: "/checkout" } });
+      return;
+    }
+
     navigate("/checkout");
   };
 

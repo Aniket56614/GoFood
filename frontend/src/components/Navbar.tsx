@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ShoppingCart, User, LogOut } from "lucide-react";
 import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
-import { getCartCount, isLoggedIn, logout, getUser } from "../utils/cartUtils";
+import { getCartCount } from "../utils/cartUtils";
 import { Button } from "../components/ui/button";
 import {
   DropdownMenu,
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
 import { Badge } from "../components/ui/badge";
+import { getUser, isLoggedIn, logout } from "@/lib/auth";
 
 interface NavbarProps {
   onLoginClick: () => void;

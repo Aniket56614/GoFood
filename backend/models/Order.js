@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 const orderSchema = new mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   customerName: { type: String, required: true },
   contactNumber: { type: String, required: true },
   deliveryAddress: { type: String, required: true },
@@ -9,7 +10,9 @@ const orderSchema = new mongoose.Schema({
     name: String,
     price: Number,
     quantity: Number,
-    restaurantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant' }
+    restaurantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant' },
+    imageUrl: String,
+    type: { type: String, enum: ['veg', 'non-veg'] },
   }],
   totalAmount: { type: Number, required: true },
   paymentMethod: { type: String, enum: ['Card', 'UPI', 'COD'], required: true },
